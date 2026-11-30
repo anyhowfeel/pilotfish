@@ -126,10 +126,13 @@ mod tests {
         let mut set = set_with(src.path(), &[("a", "a")]);
         set.objects[0].path = other.path().join("secret");
         assert!(read_head(&set, &set.objects[0], 10).is_err());
-        let link = src.path().join("link");
-        std::os::unix::fs::symlink(other.path().join("secret"), &link).expect("ln");
-        set.objects[0].path = link;
-        assert!(read_head(&set, &set.objects[0], 10).is_err());
+        #[cfg(unix)]
+        {
+            let link = src.path().join("link");
+            std::os::unix::fs::symlink(other.path().join("secret"), &link).expect("ln");
+            set.objects[0].path = link;
+            assert!(read_head(&set, &set.objects[0], 10).is_err());
+        }
     }
 
     #[test]
