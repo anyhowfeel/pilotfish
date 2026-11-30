@@ -112,7 +112,7 @@ impl Prefs {
         let clean = |list: &[PathBuf]| {
             let mut out: Vec<PathBuf> = Vec::new();
             for p in list {
-                if let Ok(c) = std::fs::canonicalize(p)
+                if let Ok(c) = wl_model::canonical::canonicalize(p)
                     && c.is_file()
                     && !out.contains(&c)
                 {
@@ -150,7 +150,7 @@ impl Prefs {
     /// Remembers how many packets `file` holds (shown in the recent list).
     /// Returns true when the stored value changed.
     pub fn record_packets(&mut self, file: &Path, packets: u64) -> bool {
-        let file = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
+        let file = wl_model::canonical::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
         let changed = self.packet_counts.insert(file, packets) != Some(packets);
         self.prune_counts();
         changed
@@ -158,7 +158,7 @@ impl Prefs {
 
     /// Moves `file` to the front of the recent list (deduplicated, bounded).
     pub fn push_recent(&mut self, file: PathBuf) {
-        let file = std::fs::canonicalize(&file).unwrap_or(file);
+        let file = wl_model::canonical::canonicalize(&file).unwrap_or(file);
         self.recent.retain(|f| f != &file);
         self.recent.insert(0, file);
         self.recent.truncate(MAX_RECENT);

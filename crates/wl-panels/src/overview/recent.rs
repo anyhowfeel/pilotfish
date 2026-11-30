@@ -28,7 +28,7 @@ pub type Stat<'a> = &'a dyn Fn(&Path) -> Option<Meta>;
 
 /// Real file system lookup: `None` when the path is missing or not a regular file.
 pub fn stat_fs(p: &Path) -> Option<Meta> {
-    let canonical = std::fs::canonicalize(p).ok()?;
+    let canonical = wl_model::canonical::canonicalize(p).ok()?;
     let md = std::fs::metadata(&canonical).ok().filter(|m| m.is_file())?;
     let modified = md
         .modified()

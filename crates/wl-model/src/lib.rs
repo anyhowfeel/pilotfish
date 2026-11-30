@@ -5,6 +5,7 @@ mod analysis;
 mod analysis_state;
 mod backend;
 mod behavior;
+pub mod canonical;
 mod capture_options;
 mod cert;
 mod clock;
