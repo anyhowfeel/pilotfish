@@ -123,8 +123,9 @@ fn sampler(shared: &Arc<Shared>, ctx: &egui::Context) {
             .unwrap_or_else(|e| e.into_inner())
             .clone();
         let mut act = shared.activity.lock().unwrap_or_else(|e| e.into_inner());
+        let counters = netinfo::counters(&names);
         for n in names {
-            let Some(bytes) = netinfo::byte_counters(&n) else {
+            let Some(&bytes) = counters.get(&n) else {
                 continue;
             };
             let now = Instant::now();

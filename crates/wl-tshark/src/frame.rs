@@ -27,7 +27,7 @@ pub(crate) fn cache_key(file: &Path, frame_no: u64) -> Result<CacheKey, CaptureE
             file.display()
         )));
     }
-    let path = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
+    let path = wl_model::canonical::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
     Ok(CacheKey {
         path,
         len: meta.len(),

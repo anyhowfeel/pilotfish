@@ -98,7 +98,30 @@ fn tls_rows(t: &TlsSession) -> Vec<(String, String)> {
     rows
 }
 
-pub fn tls_detail(ui: &mut Ui, t: &TlsSession, out: &mut Vec<WebAction>) {
+/// What the TLS detail says about the content: decrypted requests exist, keys are loaded but
+/// none matched this connection, or no key log is loaded at all.
+pub fn tls_content_note(t: &TlsSession, decrypted: usize, keys_loaded: bool) -> String {
+    match (decrypted, keys_loaded) {
+        (0, false) => "Content is encrypted. Load a TLS key log above, or drop one on the                        window, to decrypt."
+            .to_string(),
+        (0, true) => "No keys for this connection in the loaded key log, so its content stays                       encrypted. Only programs that write a key log (Firefox, Chrome, Edge, curl                       with SSLKEYLOGFILE set) can be decrypted, and the log must have been                       active when the connection was made."
+            .to_string(),
+        (n, _) => format!(
+            "Decrypted: {n} request{} on this connection {} listed as their own rows in the              table (stream {}). This row is only the TLS handshake.",
+            if n == 1 { "" } else { "s" },
+            if n == 1 { "is" } else { "are" },
+            t.stream.map_or("?".to_string(), |s| s.to_string()),
+        ),
+    }
+}
+
+pub fn tls_detail(
+    ui: &mut Ui,
+    t: &TlsSession,
+    decrypted: usize,
+    keys_loaded: bool,
+    out: &mut Vec<WebAction>,
+) {
     tls_header(ui, t, out);
     ui.add_space(spacing::SM);
     ScrollArea::vertical()
@@ -122,14 +145,16 @@ pub fn tls_detail(ui: &mut Ui, t: &TlsSession, out: &mut Vec<WebAction>) {
                 |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = spacing::MD;
-                        lock_icon(ui, 20.0, Palette::muted());
+                        let ink = if decrypted > 0 {
+                            Palette::ok()
+                        } else {
+                            Palette::muted()
+                        };
+                        lock_icon(ui, 20.0, ink);
                         ui.add(
                             egui::Label::new(
-                                RichText::new(
-                                    "Content is encrypted. Load a TLS key log above, or drop \
-                                 one on the window, to decrypt.",
-                                )
-                                .color(Palette::muted()),
+                                RichText::new(tls_content_note(t, decrypted, keys_loaded))
+                                    .color(ink),
                             )
                             .wrap(),
                         );
@@ -164,5 +189,17 @@ mod tests {
         let rows = tls_rows(&t);
         assert!(rows.contains(&("Known client".to_owned(), "Chrome".to_owned())));
         assert!(rows.contains(&("Threat list".to_owned(), "sslbl".to_owned())));
+    }
+
+    #[test]
+    fn the_content_note_tells_the_truth_about_decryption() {
+        let mut t = super::super::demo::session(1, "example.com");
+        t.stream = Some(36);
+        assert!(tls_content_note(&t, 0, false).contains("Load a TLS key log"));
+        let no_keys = tls_content_note(&t, 0, true);
+        assert!(no_keys.contains("No keys for this connection") && !no_keys.contains("Load a TLS"));
+        let one = tls_content_note(&t, 1, true);
+        assert!(one.starts_with("Decrypted: 1 request on") && one.contains("stream 36"));
+        assert!(tls_content_note(&t, 3, true).contains("3 requests on this connection are"));
     }
 }

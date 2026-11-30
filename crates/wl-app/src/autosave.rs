@@ -29,6 +29,14 @@ fn folder(setting: &str) -> PathBuf {
 /// The part of the file name that tells where the packets came from: letters, digits, `-`, `_`, `.`.
 fn source_label(o: &CaptureOptions) -> String {
     let raw = o.interfaces.first().cloned().unwrap_or_else(|| o.label());
+    // `\Device\NPF_{0F780FA5-...}` (Windows) is a GUID: keep its first block.
+    let raw = match raw.strip_prefix("\\Device\\NPF_") {
+        Some(g) => {
+            let g = g.trim_matches(['{', '}']);
+            format!("npf-{}", g.split('-').next().unwrap_or(g))
+        }
+        None => raw,
+    };
     let clean: String = raw
         .chars()
         .map(|c| {

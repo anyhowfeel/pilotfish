@@ -17,4 +17,6 @@ pub struct SysInfo {
     pub speed_mbps: Option<u32>,
     /// Carries the IPv4 default route.
     pub default_route: bool,
+    /// Primary IPv4 address when the platform reports one (Windows and macOS probes).
+    pub address: Option<String>,
 }

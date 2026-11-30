@@ -1,6 +1,7 @@
 //! sysfs / procfs probes for network devices: kind, link speed, default route, byte counters.
 //! Everything is a plain file read (no root, no extra dependencies).
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use wl_model::SysInfo;
@@ -75,6 +76,7 @@ pub fn sys_info_at(root: &Path, name: &str, default_iface: Option<&str>) -> SysI
             .and_then(|v| u32::try_from(v).ok())
             .filter(|&v| v > 0),
         default_route: default_iface == Some(name),
+        address: None,
     }
 }
 
@@ -97,6 +99,27 @@ pub fn byte_counters_at(root: &Path, name: &str) -> Option<u64> {
 
 pub fn byte_counters(name: &str) -> Option<u64> {
     byte_counters_at(Path::new(SYS_NET), name)
+}
+
+/// rx + tx bytes since boot for each of `names`, whatever the platform offers: sysfs on Linux,
+/// `netstat -ib` on macOS and a background PowerShell stream on Windows. Names without a
+/// counter are left out.
+pub fn counters(names: &[String]) -> HashMap<String, u64> {
+    #[cfg(windows)]
+    {
+        crate::win_counters::counters(names)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        crate::mac_net::counters(names)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        names
+            .iter()
+            .filter_map(|n| Some((n.clone(), byte_counters(n)?)))
+            .collect()
+    }
 }
 
 /// Bytes per second between two counter samples (0 on wrap/reset or a zero interval).

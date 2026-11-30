@@ -8,7 +8,7 @@ fn describe(dir: Option<&Path>, name: &str) -> String {
     let Some(path) = wl_tshark::find_tool(dir, name) else {
         return "not found".into();
     };
-    let ver = std::process::Command::new(&path)
+    let ver = wl_tshark::command(&path)
         .arg("--version")
         .output()
         .ok()

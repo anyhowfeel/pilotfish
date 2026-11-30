@@ -31,7 +31,12 @@ fn detail_ui(
             None => detail::placeholder(ui, "Select a request to inspect it"),
         },
         Some(Sel::Tls(f)) => match d.tls.iter().find(|t| t.first_frame == f) {
-            Some(t) => detail::tls_detail(ui, t, out),
+            Some(t) => {
+                let decrypted = t.stream.map_or(0, |s| {
+                    d.exchanges.iter().filter(|e| e.stream == Some(s)).count()
+                });
+                detail::tls_detail(ui, t, decrypted, d.keys.file.is_some(), out);
+            }
             None => detail::placeholder(ui, "Select a request to inspect it"),
         },
         None => detail::placeholder(ui, "Select a request or HTTPS session to inspect it"),

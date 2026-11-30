@@ -59,6 +59,19 @@ where
     run_with_env(tool, args, &[])
 }
 
+/// A `Command` that never opens a console window on Windows (pilotfish is a GUI program, so
+/// every console child would otherwise flash a terminal).
+pub fn command(tool: impl AsRef<OsStr>) -> Command {
+    #[allow(unused_mut)]
+    let mut cmd = Command::new(tool);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd
+}
+
 /// `run` with extra environment variables for the child.
 pub fn run_with_env<I, S>(
     tool: &Path,
@@ -70,7 +83,7 @@ where
     S: AsRef<OsStr>,
 {
     SPAWNED.fetch_add(1, Ordering::Relaxed);
-    Command::new(tool)
+    command(tool)
         .args(args)
         .envs(envs.iter().copied())
         .stdin(Stdio::null())
@@ -81,7 +94,7 @@ where
 /// Spawns with piped stdout/stderr (and stdin when `pipe_stdin`).
 pub fn spawn(tool: &Path, args: &[String], pipe_stdin: bool) -> Result<Child, CaptureError> {
     SPAWNED.fetch_add(1, Ordering::Relaxed);
-    Command::new(tool)
+    command(tool)
         .args(args)
         .stdin(if pipe_stdin {
             Stdio::piped()

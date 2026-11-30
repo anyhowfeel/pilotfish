@@ -35,12 +35,30 @@ pub struct CardData<'a> {
     pub selected: bool,
 }
 
-/// Second line of text: description (or state) plus the link speed when known.
+/// Windows names adapters `\Device\NPF_{GUID}`; the friendly name is the useful title there.
+fn is_opaque(name: &str) -> bool {
+    name.starts_with("\\Device\\NPF_")
+}
+
+/// First line of the card: the friendly name when the capture name is just a device path.
+pub fn title(i: &Interface) -> &str {
+    match i.description.as_deref() {
+        Some(d) if is_opaque(&i.name) && !d.is_empty() => d,
+        _ => &i.name,
+    }
+}
+
+/// Second line of text: description (or state) plus the address and link speed when known.
 pub fn detail_text(i: &Interface) -> String {
-    let base = i
-        .description
-        .clone()
-        .unwrap_or_else(|| (if i.is_up { "up" } else { "down" }).to_string());
+    let state = if i.is_up { "up" } else { "down" };
+    let base = match (&i.description, &i.sys.address) {
+        // The title already shows the description: show the address instead.
+        (Some(_), a) if is_opaque(&i.name) => a.clone().unwrap_or_else(|| state.to_string()),
+        (Some(d), Some(a)) => format!("{d} \u{b7} {a}"),
+        (Some(d), None) => d.clone(),
+        (None, Some(a)) => format!("{state} \u{b7} {a}"),
+        (None, None) => state.to_string(),
+    };
     // Virtual devices report a nominal speed that means nothing to the user.
     match i.sys.speed_mbps.filter(|_| i.sys.physical) {
         Some(m) if m >= 1000 => format!("{base} \u{b7} {} Gb/s", m / 1000),
@@ -150,7 +168,7 @@ fn paint_text(ui: &Ui, d: &CardData<'_>, left: f32, right: f32, cy: f32) {
     paint_elided(
         &ui.painter().with_clip_rect(name_rect),
         name_rect,
-        &d.iface.name,
+        title(d.iface),
         FontId::new(body.size, body.family),
         Palette::text(),
         Align::Min,
