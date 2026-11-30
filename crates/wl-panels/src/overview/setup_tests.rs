@@ -29,6 +29,7 @@ fn sys(devtype: &str, physical: bool, wireless: bool, default_route: bool) -> Sy
         arphrd: 1,
         speed_mbps: physical.then_some(1000),
         default_route,
+        address: None,
     }
 }
 

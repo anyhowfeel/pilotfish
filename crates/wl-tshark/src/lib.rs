@@ -42,6 +42,7 @@ pub mod keylog;
 mod keys_embed;
 mod live;
 mod login_path;
+pub mod mac_net;
 mod msg_group;
 mod msg_preview;
 mod msg_rows;
@@ -70,6 +71,7 @@ mod tls_scan;
 mod tool_path;
 mod tsv_pass;
 mod validate;
+pub mod win_counters;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -84,7 +86,7 @@ use wl_model::{
 };
 
 use process::Tools;
-pub use process::{kill_all_children, spawned as processes_spawned};
+pub use process::{command, kill_all_children, spawned as processes_spawned};
 pub use tool_path::find_tool;
 
 pub struct TsharkBackend {

@@ -67,6 +67,13 @@ fn virtual_tag(i: &Interface) -> &'static str {
         () if t == "veth" || n.starts_with("veth") => "Veth",
         () if n.starts_with("tap") || n.starts_with("tun") => "Tap",
         () if t == "vlan" => "VLAN",
+        () if t == "vpn" => "VPN",
+        () if t == "awdl" => "AirDrop",
+        () if t == "virtualbox" => "VirtualBox",
+        () if t == "vmware" => "VMware",
+        () if t == "hyperv" => "Hyper-V",
+        () if t == "ndiswan" => "VPN / PPP",
+        () if t == "wifi-direct" => "Wi-Fi Direct",
         () if n.starts_with("wg") || t == "wireguard" => "VPN",
         () => "Virtual",
     }
@@ -81,6 +88,9 @@ pub fn classify(i: &Interface) -> Class {
     }
     if !i.sys.present {
         return c(Group::Other, pseudo_tag(&i.name));
+    }
+    if i.sys.devtype == "bluetooth" {
+        return c(Group::Other, "Bluetooth");
     }
     if i.sys.physical || i.sys.wireless && !i.name.starts_with("p2p") {
         return match () {
