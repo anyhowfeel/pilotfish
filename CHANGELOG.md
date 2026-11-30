@@ -5,6 +5,40 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
+### Added
+- **macOS interfaces are read from the system.** The Capture page took its facts about each interface from the
+  Linux `/sys` folder, which macOS does not have, so every interface was an unknown device that looked down. It
+  now asks `ifconfig`, `networksetup`, `route` and `netstat -ib`, which gives the hardware port (Wi-Fi, Ethernet,
+  Thunderbolt Bridge, Bluetooth), whether the link is up, the address, the default route and the throughput, and
+  groups VPN tunnels and AirDrop apart from the real adapters. The text parsers are tested on sample output; the
+  macOS path itself has not been run on a Mac yet.
+
+### Changed
+- **Interfaces on Windows are named and grouped by what they are.** Every Npcap adapter used to be tagged
+  Remote, put under "Other" and titled with its `\Device\NPF_{...}` path. The card now shows the friendly name
+  (Wi-Fi, Ethernet 2) as its title and the address on its second line, Wi-Fi and Ethernet go under Network, the
+  VirtualBox, VPN and Wi-Fi Direct adapters under Virtual, and Bluetooth under Other. The status dot follows the
+  link state of the adapter, so a cable-less adapter that kept a static address is no longer shown as up.
+- **A saved capture is named after the adapter's short id.** On Windows the file name carried a truncated
+  `Device_NPF__...` path; it is now `capture-<date>-<time>-npf-8E5590BA.pcapng`.
+
+### Fixed
+- **Throughput shows on Windows.** The rate on each interface card came from the Linux `/sys` counters and was
+  always zero on Windows. A hidden PowerShell now reports the byte counters of each adapter by its GUID, and it
+  stops when pilotfish does.
+- **Windows no longer opens and closes terminal windows.** Every call to `tshark`, `dumpcap` and the other tools
+  started a console window that flashed on screen. They now run without one.
+- **A capture saved on Windows can be opened again.** `canonicalize` returns paths that begin with `\\?\` on
+  Windows, and `tshark` answered that such a file "doesn't exist", so the Web, Packets and Streams pages failed
+  on a capture that was on disk. Every path given to the Wireshark tools now loses that prefix, and the recent
+  files list is cleaned the same way.
+- **An HTTPS session no longer claims to be encrypted when its requests were decrypted.** With a TLS key log
+  loaded, the detail of a session still read "Content is encrypted. Load a TLS key log", although the requests of
+  that connection were listed as their own rows. The note now says how many requests were decrypted, says that
+  the key log holds no keys for the connection when that is so, and asks for a key log only when none is loaded.
+
 ## [0.6.1] - 2026-11-23
 
 ### Added
@@ -279,7 +313,8 @@ First public prototype of wirelens, a desktop packet viewer written in Rust with
 - **Release binaries** built by the CI for Linux (`x86_64`, `aarch64`, Arch Linux), macOS (`arm64`, `x86_64`) and
   Windows (`x86_64`).
 
-[Unreleased]: https://github.com/anyhowfeel/pilotfish/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/anyhowfeel/pilotfish/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/anyhowfeel/pilotfish/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/anyhowfeel/pilotfish/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/anyhowfeel/pilotfish/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/anyhowfeel/pilotfish/compare/v0.4.0...v0.5.0
